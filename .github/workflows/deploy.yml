@@ -1,0 +1,39 @@
+name: Deploy to Infomaniak
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Build Docker image
+      run: docker build -t git-api:latest .
+
+    - name: Deploy to Infomaniak VM
+      uses: appleboy/ssh-action@v1
+      with:
+        host: ${{ secrets.195.15.207.209 }}
+        username: ubuntu
+        key: ${{ secrets.-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
+QyNTUxOQAAACAT6CsO2Iz5/txO9MxETFUJXoEEGCupA2ao2nEXnNlB8AAAAJi2P5bftj+W
+3wAAAAtzc2gtZWQyNTUxOQAAACAT6CsO2Iz5/txO9MxETFUJXoEEGCupA2ao2nEXnNlB8A
+AAAED5RPej1Q7kUgKzYgU1dKUdnbzd+W8baZa0PEzN4Kh8xhPoKw7YjPn+3E70zERMVQle
+gQQYK6kDZqjacRec2UHwAAAAEW1mZWxpcGVATU1GRDAxMDZOAQIDBA==
+-----END OPENSSH PRIVATE KEY----- }}
+        script: |
+          cd /home/ubuntu/uc-06
+          git pull origin main
+          docker build -t git-api:latest .
+          docker stop git-api-uc06 || true
+          docker rm git-api-uc06 || true
+          docker run -d \
+            --name git-api-uc06 \
+            -p 8000:8000 \
+            git-api:latest
